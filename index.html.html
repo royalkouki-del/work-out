@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>王道ダンベル・トレーニングコーチ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+    }
+    .flash-complete {
+      animation: pulseRing 0.8s ease-in-out 3;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+  <div id="app" class="max-w-lg mx-auto px-4 pt-4">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-2 mb-4">
+      <div>
+        <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400">
+            <i data-lucide="dumbbell" class="w-4 h-4"></i>
+          </span>
+          筋トレコーチ
+        </h1>
+        <p class="text-xs text-slate-400 mt-0.5">毎日2種目×3セット固定・怪我予防ガイド</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all" aria-label="サウンド切替">
+          <i id="soundIcon" data-lucide="volume-x" class="w-4 h-4"></i>
+          <span id="soundLabel">ミュート</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="grid grid-cols-2 gap-1.5 p-1 bg-slate-900/90 border border-slate-800 rounded-2xl mb-4">
+      <button id="tabWorkout" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5">
+        <i data-lucide="play-circle" class="w-4 h-4"></i>
+        今日のトレ
+      </button>
+      <button id="tabHistory" type="button" class="py-2.5 px-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5">
+        <i data-lucide="history" class="w-4 h-4"></i>
+        履歴・記録
+      </button>
+    </nav>
+
+    <!-- View: Workout -->
+    <main id="workoutView" class="space-y-4">
+      <!-- Day Selector -->
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold text-slate-400">曜日を選択</span>
+          <button id="shiftToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all"></button>
+        </div>
+        <div id="daySelector" class="grid grid-cols-7 gap-1"></div>
+        <div id="walkingBanner" class="mt-2.5 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2"></div>
+      </section>
+
+      <!-- Active Flow Banner / Stepper -->
+      <section id="stepperCard" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+        <div class="grid grid-cols-4 gap-1 text-center" id="phaseStepper"></div>
+      </section>
+
+      <!-- Dynamic Stage Container -->
+      <section id="stageContainer" class="space-y-4"></section>
+    </main>
+
+    <!-- View: History -->
+    <main id="historyView" class="hidden space-y-4">
+      <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>
+            データ管理・Gem連携
+          </h2>
+          <span id="historyCountBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">0件</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="copyAllLogsBtn" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            全履歴をコピー
+          </button>
+          <button id="exportJsonBtn" type="button" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            バックアップ保存
+          </button>
+        </div>
+        <div class="pt-1">
+          <label class="block text-xs text-slate-400 mb-1.5">バックアップ（JSON）から復元</label>
+          <div class="flex gap-2">
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+            <button id="importJsonBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-dashed border-slate-700 text-slate-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              JSONファイルを選択して読み込む
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="historyList" class="space-y-3"></section>
+    </main>
+  </div>
+
+  <!-- Floating Rest Timer Bar -->
+  <div id="restTimerDock" class="hidden fixed bottom-0 left-0 right-0 z-40 px-4 pb-4 pt-2 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent">
+    <div id="restTimerCard" class="max-w-lg mx-auto bg-slate-900 border-2 border-amber-500/60 rounded-2xl p-3.5 shadow-2xl">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
+            <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+            セット間インターバル
+          </p>
+          <div class="flex items-baseline gap-2 mt-0.5">
+            <span id="restTimeDisplay" class="text-3xl font-extrabold tabular-nums text-white">01:30</span>
+            <span id="restNextLabel" class="text-xs text-slate-400 truncate max-w-[160px]"></span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="restPreset60Btn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">60秒</button>
+          <button id="restAdd15Btn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">+15秒</button>
+          <button id="restSkipBtn" type="button" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold">スキップ</button>
+        </div>
+      </div>
+      <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2.5">
+        <div id="restProgressBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 100%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold shadow-xl transition-all"></div>
+
+  <!-- Modal: Video URL Editor -->
+  <div id="videoModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="videoModalTitle" class="text-sm font-bold text-white">フォーム動画URLを登録</h3>
+        <button id="closeVideoModalBtn" type="button" class="p-1 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400">お気に入りのYouTube解説動画のURLを貼って保存できます。空欄にすると自動でYouTube検索リンクになります。</p>
+      <input id="videoUrlInput" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+      <div class="flex gap-2 pt-1">
+        <button id="clearVideoUrlBtn" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">リセット</button>
+        <button id="saveVideoUrlBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        LOGS: 'workout_coach_logs_v1',
+        VIDEOS: 'workout_coach_videos_v1',
+        SETTINGS: 'workout_coach_settings_v1'
+      };
+
+      const PRE_STRETCHES = [
+        {
+          id: 'pre_1',
+          name: '肩回し（後ろ回し中心）',
+          duration: 60,
+          cue: '肘で大きく後ろ向きの円を描く。肩の力を抜き、胸を開くイメージでゆっくり。'
+        },
+        {
+          id: 'pre_2',
+          name: '肩甲骨の寄せ下げ',
+          duration: 60,
+          cue: '肩をすくめずに、肩甲骨を背骨側へ寄せてから下へスッと落とす動きを繰り返す。'
+        },
+        {
+          id: 'pre_3',
+          name: '肘90度・外旋（インナー起動）',
+          duration: 60,
+          cue: '脇を軽く締めて肘を90度に曲げ、前腕を外側へ開く。肩前面の怪我予防に必須。'
+        }
+      ];
+
+      const POST_STRETCHES = [
+        {
+          id: 'post_1',
+          name: '胸の壁ストレッチ',
+          duration: 60,
+          cue: '壁に手と前腕をつけて体を反対へひねる（左右30秒ずつ）。呼吸を止めない。'
+        },
+        {
+          id: 'post_2',
+          name: '広背筋ストレッチ',
+          duration: 60,
+          cue: '柱やテーブルに手をかけ、お尻を後ろへ引いて脇〜背中を気持ちよく伸ばす。'
+        },
+        {
+          id: 'post_3',
+          name: 'ふくらはぎ＆アキレス腱',
+          duration: 60,
+          cue: '壁に手をつき後ろ脚のかかとを床へ（左右30秒ずつ）。左かかと保護のため丁寧に。'
+        }
+      ];
+
+      const WEEKLY_PLAN = {
+        1: {
+          dayName: '月',
+          title: '胸・三頭',
+          isOff: false,
+          exercises: [
+            {
+              id: 'floor_press',
+              name: 'ダンベルフロアプレス',
+              targetReps: 12,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 10,
+              cue: '床で肘が止まるため肩前面を保護。肩甲骨を寄せて下げ、脇は45度に開いて押す。',
+              searchQuery: 'ダンベルフロアプレス フォーム 解説'
+            },
+            {
+              id: 'kickback',
+              name: 'ダンベルキックバック',
+              targetReps: 15,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 5,
+              cue: '肘の位置を体側より少し上で固定。反動を使わず二の腕の裏を1秒絞り切る。',
+              searchQuery: 'ダンベルキックバック 正しいフォーム 解説'
+            }
+          ]
+        },
+        2: {
+          dayName: '火',
+          title: '背中・二頭',
+          isOff: false,
+          exercises: [
+            {
+              id: 'one_hand_row_tue',
+              name: 'ワンハンドダンベルロウ（左右各）',
+              targetReps: 12,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 11,
+              cue: '腕で引かず肘を腰ポケットへ引く意識。肩をすくめず広背筋の伸びと収縮を感じる。',
+              searchQuery: 'ワンハンドダンベルロウ フォーム 広背筋'
+            },
+            {
+              id: 'arm_curl',
+              name: 'ダンベルアームカール',
+              targetReps: 12,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 7,
+              cue: '肩を下げたまま肘を体側で固定。反動を使わずゆっくり下ろす（ネガティブ重視）。',
+              searchQuery: 'ダンベルアームカール フォーム 肩をすくめない'
+            }
+          ]
+        },
+        3: {
+          dayName: '水',
+          title: '肩・腹筋',
+          isOff: false,
+          exercises: [
+            {
+              id: 'shoulder_press',
+              name: 'ダンベルショルダープレス',
+              targetReps: 12,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 9,
+              cue: '真横ではなく肘を少し前（約30度）に出して押す。肩に違和感があれば即軽量化。',
+              searchQuery: 'ダンベルショルダープレス 肩を痛めない フォーム'
+            },
+            {
+              id: 'leg_raise',
+              name: 'レッグレイズ',
+              targetReps: 15,
+              sets: 3,
+              bodyweight: true,
+              defaultWeight: 0,
+              cue: '腰が床から浮かないよう腹圧をキープ。下ろすときほどゆっくりコントロール。',
+              searchQuery: 'レッグレイズ 腹筋 正しいフォーム 腰が痛くならない'
+            }
+          ]
+        },
+        4: {
+          dayName: '木',
+          title: '胸・肩',
+          isOff: false,
+          exercises: [
+            {
+              id: 'incline_press',
+              name: 'インクラインダンベルプレス',
+              targetReps: 12,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 9,
+              cue: 'ベンチは浅めの角度（約30度）。肩を下げたまま肘を下ろしすぎず胸の上部で押す。',
+              searchQuery: 'インクラインダンベルプレス フォーム 肩を痛めない'
+            },
+            {
+              id: 'side_raise',
+              name: 'サイドレイズ',
+              targetReps: 15,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 5,
+              cue: '小指を上げすぎず、肩の高さまで真横やや斜め前へ。僧帽筋（首）に力を入れない。',
+              searchQuery: 'サイドレイズ 正しいフォーム 僧帽筋に入らない'
+            }
+          ]
+        },
+        5: {
+          dayName: '金',
+          title: '背中・腕',
+          isOff: false,
+          exercises: [
+            {
+              id: 'one_hand_row_fri',
+              name: 'ワンハンドダンベルロウ（左右各）',
+              targetReps: 12,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 11,
+              cue: '肩甲骨を下制したまま腰へ引く。火曜と同じ重さ・回数より丁寧に効かせる意識。',
+              searchQuery: 'ワンハンドダンベルロウ フォーム 広背筋'
+            },
+            {
+              id: 'hammer_curl',
+              name: 'ダンベルハンマーカール',
+              targetReps: 12,
+              sets: 3,
+              bodyweight: false,
+              defaultWeight: 7,
+              cue: '親指を上に向けて肘を固定。肩をすくめず、前腕と上腕二頭筋の外側に効かせる。',
+              searchQuery: 'ダンベルハンマーカール フォーム 解説'
+            }
+          ]
+        },
+        6: {
+          dayName: '土',
+          title: '下半身（自重）',
+          isOff: false,
+          exercises: [
+            {
+              id: 'bodyweight_squat',
+              name: '自重スクワット（ゆっくり）',
+              targetReps: 15,
+              sets: 3,
+              bodyweight: true,
+              defaultWeight: 0,
+              heelWarning: true,
+              cue: '3秒かけてゆっくり下ろし、かかとへの衝撃を抑える。左かかとが痛む日はスキップ可。',
+              searchQuery: '自重スクワット 正しいフォーム ゆっくり'
+            },
+            {
+              id: 'hip_lift',
+              name: 'ヒップリフト',
+              targetReps: 20,
+              sets: 3,
+              bodyweight: true,
+              defaultWeight: 0,
+              cue: '仰向けで膝を立て、お尻を締めながら持ち上げて頂点で1秒キープ。腰を反りすぎない。',
+              searchQuery: 'ヒップリフト グルートブリッジ 正しいフォーム'
+            }
+          ]
+        },
+        0: {
+          dayName: '日',
+          title: '完全オフ',
+          isOff: true,
+          exercises: []
+        }
+      };
+
+      const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+      const FEEL_OPTIONS = [
+        { id: 'easy', label: '余裕', cls: 'bg-sky-500/20 border-sky-400/50 text-sky-300' },
+        { id: 'good', label: '適正', cls: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300' },
+        { id: 'hard', label: 'キツい', cls: 'bg-amber-500/20 border-amber-400/50 text-amber-300' },
+        { id: 'pain', label: '違和感', cls: 'bg-rose-500/20 border-rose-400/50 text-rose-300' }
+      ];
+
+      function safeReadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeWriteStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // ignore storage quota / sandbox restrictions
+        }
+      }
+
+      const state = {
+        activeTab: 'workout',
+        selectedDay: new Date().getDay(),
+        phase: 'overview', // overview | pre | train | post | done
+        isShiftDay: true,
+        soundEnabled: false, // default muted so music (Spotify/Apple Music) is never interrupted
+        walkingDone: false,
+        logs: safeReadStorage(STORAGE_KEYS.LOGS, []),
+        customVideos: safeReadStorage(STORAGE_KEYS.VIDEOS, {}),
+        // Stretch timer
+        stretchIdx: 0,
+        stretchSecLeft: 60,
+        stretchRunning: false,
+        stretchTimerId: null,
+        // Rest timer
+        restSecLeft: 0,
+        restTotalSec: 90,
+        restRunning: false,
+        restTimerId: null,
+        restNextLabel: '',
+        // Active workout session inputs
+        session: {},
+        skippedExercises: {},
+        editingVideoExId: null,
+        pendingDeleteLogId: null
+      };
+
+      const savedSettings = safeReadStorage(STORAGE_KEYS.SETTINGS, null);
+      if (savedSettings) {
+        if (typeof savedSettings.isShiftDay === 'boolean') state.isShiftDay = savedSettings.isShiftDay;
+        if (typeof savedSettings.soundEnabled === 'boolean') state.soundEnabled = savedSettings.soundEnabled;
+      }
+
+      let audioCtx = null;
+      function playGentleBeep(freq, duration) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            audioCtx = new AudioCtx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq || 660, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (duration || 0.25));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (duration || 0.25));
+        } catch (e) {
+          // audio blocked
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._tid);
+        el._tid = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2200);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('コピーしました！'),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('コピーしました！');
+        } catch (e) {
+          showToast('コピーに失敗しました');
+        }
+      }
+
+      function getLastExerciseLog(exerciseId) {
+        for (let i = 0; i < state.logs.length; i++) {
+          const log = state.logs[i];
+          if (!log.exercises) continue;
+          const found = log.exercises.find((ex) => ex.id === exerciseId && !ex.skipped);
+          if (found) return { date: log.date, data: found };
+        }
+        return null;
+      }
+
+      function generateExerciseFeedback(exDef, exRecord) {
+        if (!exRecord || exRecord.skipped) {
+          return {
+            tone: 'slate',
+            badge: 'スキップ',
+            text: '無理せず休む判断は正解。次回も痛みがなければ再開しよう。'
+          };
+        }
+        const sets = exRecord.sets || [];
+        const hasPain = sets.some((s) => s.feel === 'pain');
+        const allTargetMet = sets.length > 0 && sets.every((s) => Number(s.reps) >= exDef.targetReps);
+        const allEasy = sets.length > 0 && sets.every((s) => s.feel === 'easy');
+        const maxWeight = Math.max(...sets.map((s) => Number(s.weight) || 0));
+
+        if (hasPain) {
+          return {
+            tone: 'rose',
+            badge: '怪我予防優先',
+            text: exDef.bodyweight
+              ? '違和感あり。次回は可動域を浅くするか、痛みが消えるまで休もう。'
+              : `違和感あり。次回は重量を1〜2kg落として（目安 ${Math.max(1, maxWeight - 2)}kg）フォーム最優先にしよう。`
+          };
+        }
+        if (allTargetMet) {
+          if (exDef.bodyweight) {
+            return {
+              tone: 'emerald',
+              badge: '目標クリア！',
+              text: `全3セット目標${exDef.targetReps}回達成！次回は下ろす動作をさらにゆっくり丁寧に。`
+            };
+          }
+          const nextW = maxWeight + (allEasy ? 2 : 1);
+          return {
+            tone: 'emerald',
+            badge: '次回アップ推奨',
+            text: `全3セット目標${exDef.targetReps}回クリア！次回は ${nextW}kg（+${allEasy ? 2 : 1}kg）に挑戦しよう。`
+          };
+        }
+        return {
+          tone: 'sky',
+          badge: '同重量で定着',
+          text: exDef.bodyweight
+            ? `いいペース！次回も同じ種目で全3セット${exDef.targetReps}回を目指そう。`
+            : `いい負荷！次回も ${maxWeight}kg のまま全3セット${exDef.targetReps}回クリアを狙おう。`
+        };
+      }
+
+      function initSessionForDay(dayIdx) {
+        const plan = WEEKLY_PLAN[dayIdx];
+        state.session = {};
+        state.skippedExercises = {};
+        plan.exercises.forEach((ex) => {
+          const last = getLastExerciseLog(ex.id);
+          let suggestedWeight = ex.defaultWeight;
+          if (last && !ex.bodyweight && last.data.sets && last.data.sets.length) {
+            const fb = generateExerciseFeedback(ex, last.data);
+            const lastMaxW = Math.max(...last.data.sets.map((s) => Number(s.weight) || 0));
+            if (fb.badge === '次回アップ推奨') suggestedWeight = lastMaxW + 1;
+            else if (fb.badge === '怪我予防優先') suggestedWeight = Math.max(1, lastMaxW - 2);
+            else suggestedWeight = lastMaxW;
+          }
+          state.session[ex.id] = Array.from({ length: ex.sets }, () => ({
+            weight: ex.bodyweight ? 0 : suggestedWeight,
+            reps: ex.targetReps,
+            feel: 'good',
+            done: false
+          }));
+        });
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      }
+
+      function stopStretchTimer() {
+        if (state.stretchTimerId) {
+          clearInterval(state.stretchTimerId);
+          state.stretchTimerId = null;
+        }
+        state.stretchRunning = false;
+      }
+
+      function startStretchTimer() {
+        stopStretchTimer();
+        state.stretchRunning = true;
+        state.stretchTimerId = setInterval(() => {
+          state.stretchSecLeft -= 1;
+          if (state.stretchSecLeft <= 0) {
+            playGentleBeep(880, 0.35);
+            const list = state.phase === 'pre' ? PRE_STRETCHES : POST_STRETCHES;
+            if (state.stretchIdx < list.length - 1) {
+              state.stretchIdx += 1;
+              state.stretchSecLeft = list[state.stretchIdx].duration;
+              showToast(`次：${list[state.stretchIdx].name}`);
+            } else {
+              stopStretchTimer();
+              if (state.phase === 'pre') {
+                const plan = WEEKLY_PLAN[state.selectedDay];
+                state.phase = plan.isOff ? 'post' : 'train';
+                if (state.phase === 'post') {
+                  state.stretchIdx = 0;
+                  state.stretchSecLeft = POST_STRETCHES[0].duration;
+                }
+                showToast(plan.isOff ? '続いて静的ストレッチへ！' : 'ウォームアップ完了！筋トレ開始');
+              } else {
+                completeWorkoutSession();
+                return;
+              }
+            }
+          }
+          renderStage();
+        }, 1000);
+        renderStage();
+      }
+
+      function stopRestTimer() {
+        if (state.restTimerId) {
+          clearInterval(state.restTimerId);
+          state.restTimerId = null;
+        }
+        state.restRunning = false;
+        document.getElementById('restTimerDock').classList.add('hidden');
+      }
+
+      function startRestTimer(seconds, nextLabel) {
+        stopRestTimer();
+        state.restTotalSec = seconds;
+        state.restSecLeft = seconds;
+        state.restNextLabel = nextLabel || '次のセットへ';
+        state.restRunning = true;
+        const dock = document.getElementById('restTimerDock');
+        const card = document.getElementById('restTimerCard');
+        card.classList.remove('flash-complete');
+        dock.classList.remove('hidden');
+        updateRestTimerUI();
+
+        state.restTimerId = setInterval(() => {
+          state.restSecLeft -= 1;
+          if (state.restSecLeft <= 0) {
+            clearInterval(state.restTimerId);
+            state.restTimerId = null;
+            state.restRunning = false;
+            state.restSecLeft = 0;
+            updateRestTimerUI();
+            playGentleBeep(784, 0.4);
+            card.classList.add('flash-complete');
+            showToast('休憩終了！次のセットへ');
+            setTimeout(() => {
+              if (!state.restRunning) {
+                dock.classList.add('hidden');
+              }
+            }, 3000);
+            return;
+          }
+          updateRestTimerUI();
+        }, 1000);
+      }
+
+      function updateRestTimerUI() {
+        document.getElementById('restTimeDisplay').textContent = formatTime(state.restSecLeft);
+        document.getElementById('restNextLabel').textContent = state.restNextLabel;
+        const pct = state.restTotalSec > 0 ? Math.max(0, (state.restSecLeft / state.restTotalSec) * 100) : 0;
+        document.getElementById('restProgressBar').style.width = `${pct}%`;
+      }
+
+      function getExerciseVideoUrl(ex) {
+        const custom = state.customVideos[ex.id];
+        if (custom && custom.trim()) return custom.trim();
+        return `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.searchQuery)}`;
+      }
+
+      function completeWorkoutSession() {
+        stopStretchTimer();
+        stopRestTimer();
+        const plan = WEEKLY_PLAN[state.selectedDay];
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const exercisesResult = plan.exercises.map((ex) => {
+          const skipped = !!state.skippedExercises[ex.id];
+          const sets = (state.session[ex.id] || []).map((s) => ({
+            weight: ex.bodyweight ? 0 : Number(s.weight) || 0,
+            reps: Number(s.reps) || 0,
+            feel: s.feel || 'good'
+          }));
+          return {
+            id: ex.id,
+            name: ex.name,
+            bodyweight: ex.bodyweight,
+            targetReps: ex.targetReps,
+            skipped,
+            sets
+          };
+        });
+
+        const newLog = {
+          id: `log_${Date.now()}`,
+          date: dateStr,
+          dayIdx: state.selectedDay,
+          dayName: plan.dayName,
+          title: plan.title,
+          isOff: plan.isOff,
+          isShiftDay: state.isShiftDay,
+          walkingDone: !state.isShiftDay && state.walkingDone,
+          exercises: exercisesResult
+        };
+
+        state.logs.unshift(newLog);
+        safeWriteStorage(STORAGE_KEYS.LOGS, state.logs);
+        state.phase = 'done';
+        renderAll();
+        showToast('今日の記録を保存しました！');
+      }
+
+      function formatLogForGem(log) {
+        const lines = [];
+        lines.push(`【筋トレ記録】${log.date}（${log.dayName}：${log.title}）`);
+        lines.push(`・バイト：${log.isShiftDay ? 'あり（ウォーキングなし）' : `休み（ウォーキング20分：${log.walkingDone ? '実施' : '未実施'}）`}`);
+        lines.push('・前後ストレッチ（計6分）：実施');
+        if (log.isOff) {
+          lines.push('・完全オフ日（ストレッチのみ）');
+        } else {
+          const plan = WEEKLY_PLAN[log.dayIdx];
+          log.exercises.forEach((ex) => {
+            if (ex.skipped) {
+              lines.push(`・${ex.name}：スキップ（かかと/体調配慮）`);
+            } else {
+              const setsStr = ex.sets
+                .map((s, idx) => {
+                  const feelLabel = (FEEL_OPTIONS.find((f) => f.id === s.feel) || {}).label || '適正';
+                  return ex.bodyweight
+                    ? `${idx + 1}s:${s.reps}回(${feelLabel})`
+                    : `${idx + 1}s:${s.weight}kg×${s.reps}回(${feelLabel})`;
+                })
+                .join(' / ');
+              lines.push(`・${ex.name}（目標${ex.targetReps}回）：${setsStr}`);
+              const exDef = plan ? plan.exercises.find((e) => e.id === ex.id) : null;
+              if (exDef) {
+                const fb = generateExerciseFeedback(exDef, ex);
+                lines.push(`  → 次回目安：${fb.text}`);
+              }
+            }
+          });
+        }
+        lines.push('この記録をもとに、次回に向けたフィードバックを簡潔にお願いします！');
+        return lines.join('\n');
+      }
+
+      function renderHeaderControls() {
+        const soundBtn = document.getElementById('soundToggleBtn');
+        const soundLabel = document.getElementById('soundLabel');
+        const soundIcon = document.getElementById('soundIcon');
+        if (state.soundEnabled) {
+          soundBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
+          soundLabel.textContent = '音ON';
+          soundIcon.setAttribute('data-lucide', 'volume-2');
+        } else {
+          soundBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all bg-slate-900 border-slate-700 text-slate-300';
+          soundLabel.textContent = 'ミュート(音楽優先)';
+          soundIcon.setAttribute('data-lucide', 'volume-x');
+        }
+
+        const tabWorkout = document.getElementById('tabWorkout');
+        const tabHistory = document.getElementById('tabHistory');
+        const workoutView = document.getElementById('workoutView');
+        const historyView = document.getElementById('historyView');
+
+        if (state.activeTab === 'workout') {
+          tabWorkout.className = 'py-2.5 px-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow';
+          tabHistory.className = 'py-2.5 px-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-slate-400 hover:text-white';
+          workoutView.classList.remove('hidden');
+          historyView.classList.add('hidden');
+        } else {
+          tabHistory.className = 'py-2.5 px-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5 bg-emerald-500 text-slate-950 shadow';
+          tabWorkout.className = 'py-2.5 px-3 rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-1.5 text-slate-400 hover:text-white';
+          historyView.classList.remove('hidden');
+          workoutView.classList.add('hidden');
+        }
+      }
+
+      function renderDayAndShift() {
+        const shiftBtn = document.getElementById('shiftToggleBtn');
+        const walkBanner = document.getElementById('walkingBanner');
+        if (state.isShiftDay) {
+          shiftBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all bg-amber-500/15 border-amber-500/40 text-amber-300';
+          shiftBtn.innerHTML = '<i data-lucide="briefcase" class="w-3.5 h-3.5"></i> バイトの日';
+          walkBanner.className = 'mt-2.5 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 bg-slate-800/70 text-slate-300 border border-slate-700/70';
+          walkBanner.innerHTML = '<span>立ち仕事のため<strong>ウォーキングなし</strong>（左かかと回復優先）</span>';
+        } else {
+          shiftBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border transition-all bg-sky-500/15 border-sky-500/40 text-sky-300';
+          shiftBtn.innerHTML = '<i data-lucide="footprints" class="w-3.5 h-3.5"></i> バイト休み';
+          walkBanner.className = 'mt-2.5 rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2 bg-sky-500/10 text-sky-200 border border-sky-500/30';
+          walkBanner.innerHTML = `
+            <span>休み日：<strong>ウォーキング20分</strong>（クッション靴で）</span>
+            <button id="toggleWalkDoneBtn" type="button" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${state.walkingDone ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-200 border border-slate-600'}">
+              ${state.walkingDone ? '済 ✓' : '完了にする'}
+            </button>
+          `;
+        }
+
+        const sel = document.getElementById('daySelector');
+        const todayIdx = new Date().getDay();
+        sel.innerHTML = DAY_ORDER.map((dIdx) => {
+          const p = WEEKLY_PLAN[dIdx];
+          const isSelected = state.selectedDay === dIdx;
+          const isToday = todayIdx === dIdx;
+          return `
+            <button type="button" data-day="${dIdx}" class="day-btn relative py-2 rounded-xl text-center transition-all border ${
+              isSelected
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-extrabold shadow'
+                : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:border-slate-600 font-semibold'
+            }">
+              <div class="text-xs">${p.dayName}</div>
+              ${isToday ? `<span class="block w-1.5 h-1.5 rounded-full mx-auto mt-1 ${isSelected ? 'bg-slate-950' : 'bg-emerald-400'}"></span>` : '<span class="block w-1.5 h-1.5 mx-auto mt-1"></span>'}
+            </button>
+          `;
+        }).join('');
+
+        sel.querySelectorAll('.day-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const d = Number(btn.getAttribute('data-day'));
+            if (d === state.selectedDay) return;
+            stopStretchTimer();
+            stopRestTimer();
+            state.selectedDay = d;
+            state.phase = 'overview';
+            initSessionForDay(d);
+            renderAll();
+          });
+        });
+
+        const walkBtn = document.getElementById('toggleWalkDoneBtn');
+        if (walkBtn) {
+          walkBtn.addEventListener('click', () => {
+            state.walkingDone = !state.walkingDone;
+            renderDayAndShift();
+            lucide.createIcons();
+          });
+        }
+      }
+
+      function renderStepper() {
+        const phases = [
+          { id: 'pre', label: '1.前ストレッチ' },
+          { id: 'train', label: '2.筋トレ' },
+          { id: 'post', label: '3.後ストレッチ' },
+          { id: 'done', label: '4.記録完了' }
+        ];
+        const order = { overview: -1, pre: 0, train: 1, post: 2, done: 3 };
+        const cur = order[state.phase];
+        const el = document.getElementById('phaseStepper');
+        el.innerHTML = phases
+          .map((p, idx) => {
+            const active = idx === cur;
+            const passed = idx < cur;
+            return `
+              <button type="button" data-phase="${p.id}" class="phase-step-btn py-1.5 px-1 rounded-xl text-[11px] font-bold transition-all ${
+                active
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
+                  : passed
+                    ? 'bg-slate-800/80 text-emerald-400/80 border border-transparent'
+                    : 'text-slate-500 border border-transparent hover:text-slate-300'
+              }">${p.label}</button>
+            `;
+          })
+          .join('');
+
+        el.querySelectorAll('.phase-step-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-phase');
+            if (target === 'done') return;
+            stopStretchTimer();
+            if (target === 'pre') {
+              state.phase = 'pre';
+              state.stretchIdx = 0;
+              state.stretchSecLeft = PRE_STRETCHES[0].duration;
+            } else if (target === 'train') {
+              const plan = WEEKLY_PLAN[state.selectedDay];
+              if (plan.isOff) {
+                showToast('日曜は完全オフ（ストレッチのみ）です');
+                return;
+              }
+              state.phase = 'train';
+            } else if (target === 'post') {
+              state.phase = 'post';
+              state.stretchIdx = 0;
+              state.stretchSecLeft = POST_STRETCHES[0].duration;
+            }
+            renderAll();
+          });
+        });
+      }
+
+      function renderStage() {
+        const container = document.getElementById('stageContainer');
+        const plan = WEEKLY_PLAN[state.selectedDay];
+
+        if (state.phase === 'overview') {
+          const exercisesHtml = plan.isOff
+            ? `
+              <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 text-center space-y-1">
+                <p class="text-sm font-bold text-emerald-300">完全オフ（回復日）</p>
+                <p class="text-xs text-slate-400">今日は筋トレなし。前後ストレッチだけで肩とかかとをケアしよう。</p>
+              </div>
+            `
+            : plan.exercises
+                .map((ex, idx) => {
+                  const last = getLastExerciseLog(ex.id);
+                  const fb = last ? generateExerciseFeedback(ex, last.data) : null;
+                  const lastText = last
+                    ? last.data.sets
+                        .map((s) => (ex.bodyweight ? `${s.reps}回` : `${s.weight}kg×${s.reps}`))
+                        .join(' / ')
+                    : 'まだ記録なし';
+                  return `
+                    <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-2">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <span class="text-[11px] font-bold text-emerald-400">種目 ${idx + 1}</span>
+                          <h3 class="text-sm font-extrabold text-white">${ex.name}</h3>
+                        </div>
+                        <span class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-extrabold text-emerald-300">目標 ${ex.targetReps}回 × 3</span>
+                      </div>
+                      <p class="text-xs text-slate-400 leading-relaxed">${ex.cue}</p>
+                      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+                        <span class="text-[11px] text-slate-400">前回：${lastText}</span>
+                        <div class="flex items-center gap-1.5">
+                          <a href="${getExerciseVideoUrl(ex)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold">
+                            <i data-lucide="youtube" class="w-3.5 h-3.5"></i>
+                            フォーム動画
+                          </a>
+                          <button type="button" data-edit-video="${ex.id}" class="edit-video-btn p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300" title="動画URLを編集">
+                            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                      ${
+                        fb
+                          ? `<div class="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold bg-${fb.tone}-500/10 border border-${fb.tone}-500/30 text-${fb.tone}-300">💡 ${fb.text}</div>`
+                          : ''
+                      }
+                    </div>
+                  `;
+                })
+                .join('');
+
+          container.innerHTML = `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-bold text-emerald-400">${plan.dayName}曜メニュー</span>
+                  <h2 class="text-xl font-extrabold text-white">${plan.title}</h2>
+                </div>
+                <span class="text-xs font-semibold text-slate-400">所要目安：${plan.isOff ? '約6分' : '約18〜20分'}</span>
+              </div>
+              <div class="space-y-2.5">${exercisesHtml}</div>
+              <div class="pt-1 space-y-2">
+                <button id="startFlowBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                  前ストレッチ（3分）からスタート
+                </button>
+                ${
+                  !plan.isOff
+                    ? `<button id="jumpToTrainBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-all">ストレッチ済 → すぐ筋トレに入る</button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+
+          document.getElementById('startFlowBtn').addEventListener('click', () => {
+            state.phase = 'pre';
+            state.stretchIdx = 0;
+            state.stretchSecLeft = PRE_STRETCHES[0].duration;
+            renderAll();
+            startStretchTimer();
+          });
+
+          const jumpBtn = document.getElementById('jumpToTrainBtn');
+          if (jumpBtn) {
+            jumpBtn.addEventListener('click', () => {
+              state.phase = 'train';
+              renderAll();
+            });
+          }
+
+          bindVideoEditButtons(container);
+          lucide.createIcons();
+          return;
+        }
+
+        if (state.phase === 'pre' || state.phase === 'post') {
+          const isPre = state.phase === 'pre';
+          const list = isPre ? PRE_STRETCHES : POST_STRETCHES;
+          const item = list[state.stretchIdx];
+          const pct = Math.max(0, (state.stretchSecLeft / item.duration) * 100);
+
+          container.innerHTML = `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${isPre ? 'bg-amber-500/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'}">
+                  ${isPre ? 'トレ前・動的ウォームアップ' : 'トレ後・静的ストレッチ'}（${state.stretchIdx + 1}/${list.length}）
+                </span>
+                <span class="text-xs text-slate-400">各60秒</span>
+              </div>
+              <div class="text-center py-3 space-y-2">
+                <h2 class="text-xl font-extrabold text-white">${item.name}</h2>
+                <p class="text-xs text-slate-300 leading-relaxed max-w-sm mx-auto">${item.cue}</p>
+                <div class="text-6xl font-extrabold tabular-nums text-emerald-400 pt-2">${formatTime(state.stretchSecLeft)}</div>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-400 transition-all duration-300" style="width:${pct}%"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button id="toggleStretchTimerBtn" type="button" class="py-3 rounded-xl font-extrabold text-sm flex items-center justify-center gap-1.5 ${
+                  state.stretchRunning ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-slate-950'
+                }">
+                  <i data-lucide="${state.stretchRunning ? 'pause' : 'play'}" class="w-4 h-4"></i>
+                  ${state.stretchRunning ? '一時停止' : '再開 / 開始'}
+                </button>
+                <button id="nextStretchBtn" type="button" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center justify-center gap-1.5 border border-slate-700">
+                  ${state.stretchIdx < list.length - 1 ? '次のストレッチへ' : isPre ? (plan.isOff ? '後ストレッチへ' : '筋トレへ進む') : '完了＆記録を保存'}
+                  <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div class="space-y-1.5 pt-2 border-t border-slate-800">
+                ${list
+                  .map(
+                    (st, i) => `
+                  <div class="flex items-center justify-between text-xs px-2.5 py-1.5 rounded-lg ${
+                    i === state.stretchIdx ? 'bg-slate-800 text-white font-bold' : i < state.stretchIdx ? 'text-emerald-400/70 line-through' : 'text-slate-500'
+                  }">
+                    <span>${i + 1}. ${st.name}</span>
+                    <span>60秒</span>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+
+          document.getElementById('toggleStretchTimerBtn').addEventListener('click', () => {
+            if (state.stretchRunning) {
+              stopStretchTimer();
+              renderStage();
+            } else {
+              startStretchTimer();
+            }
+          });
+
+          document.getElementById('nextStretchBtn').addEventListener('click', () => {
+            stopStretchTimer();
+            if (state.stretchIdx < list.length - 1) {
+              state.stretchIdx += 1;
+              state.stretchSecLeft = list[state.stretchIdx].duration;
+              startStretchTimer();
+            } else if (isPre) {
+              if (plan.isOff) {
+                state.phase = 'post';
+                state.stretchIdx = 0;
+                state.stretchSecLeft = POST_STRETCHES[0].duration;
+                renderAll();
+                startStretchTimer();
+              } else {
+                state.phase = 'train';
+                renderAll();
+              }
+            } else {
+              completeWorkoutSession();
+            }
+          });
+
+          lucide.createIcons();
+          return;
+        }
+
+        if (state.phase === 'train') {
+          const cardsHtml = plan.exercises
+            .map((ex, exIdx) => {
+              const isSkipped = !!state.skippedExercises[ex.id];
+              const sets = state.session[ex.id] || [];
+              const last = getLastExerciseLog(ex.id);
+              const lastFb = last ? generateExerciseFeedback(ex, last.data) : null;
+
+              const setsRows = sets
+                .map((s, sIdx) => {
+                  return `
+                    <div class="rounded-xl p-2.5 border transition-all ${
+                      s.done ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-950/80 border-slate-800'
+                    }">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold w-10 ${s.done ? 'text-emerald-400' : 'text-slate-300'}">${sIdx + 1}set</span>
+                        <div class="flex items-center gap-1.5 flex-1">
+                          ${
+                            ex.bodyweight
+                              ? `<span class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-bold text-slate-400">自重</span>`
+                              : `<div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
+                                  <input type="number" step="0.5" min="0" data-ex="${ex.id}" data-set="${sIdx}" data-field="weight" value="${s.weight}" class="set-input w-12 bg-transparent text-right text-sm font-extrabold text-white focus:outline-none" />
+                                  <span class="text-[11px] text-slate-400 ml-1">kg</span>
+                                </div>`
+                          }
+                          <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
+                            <input type="number" step="1" min="0" data-ex="${ex.id}" data-set="${sIdx}" data-field="reps" value="${s.reps}" class="set-input w-10 bg-transparent text-right text-sm font-extrabold text-white focus:outline-none" />
+                            <span class="text-[11px] text-slate-400 ml-1">回</span>
+                          </div>
+                        </div>
+                        <button type="button" data-done-ex="${ex.id}" data-done-set="${sIdx}" class="set-done-btn shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold transition-all ${
+                          s.done
+                            ? 'bg-emerald-500 text-slate-950'
+                            : 'bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-300 text-slate-200 border border-slate-700'
+                        }">
+                          ${s.done ? '完了 ✓' : '完了→休憩'}
+                        </button>
+                      </div>
+                      <div class="grid grid-cols-4 gap-1 mt-2">
+                        ${FEEL_OPTIONS.map(
+                          (opt) => `
+                          <button type="button" data-feel-ex="${ex.id}" data-feel-set="${sIdx}" data-feel-val="${opt.id}" class="feel-btn py-1 rounded-lg text-[11px] font-bold border transition-all ${
+                            s.feel === opt.id ? opt.cls : 'bg-slate-900/70 border-slate-800 text-slate-500 hover:text-slate-300'
+                          }">${opt.label}</button>
+                        `
+                        ).join('')}
+                      </div>
+                    </div>
+                  `;
+                })
+                .join('');
+
+              return `
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="text-[11px] font-bold text-emerald-400">種目 ${exIdx + 1} / 2</span>
+                      <h3 class="text-base font-extrabold text-white">${ex.name}</h3>
+                    </div>
+                    <span class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-extrabold text-emerald-300">目標 ${ex.targetReps}回</span>
+                  </div>
+
+                  <p class="text-xs text-slate-300 leading-relaxed bg-slate-950/60 rounded-xl p-2.5 border border-slate-800/80">${ex.cue}</p>
+
+                  ${
+                    lastFb
+                      ? `<div class="rounded-xl px-3 py-2 text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-200">前回フィードバック：${lastFb.text}</div>`
+                      : ''
+                  }
+
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                      <a href="${getExerciseVideoUrl(ex)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold">
+                        <i data-lucide="youtube" class="w-4 h-4"></i>
+                        フォーム動画を見る
+                      </a>
+                      <button type="button" data-edit-video="${ex.id}" class="edit-video-btn px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                        URL登録
+                      </button>
+                    </div>
+                    ${
+                      ex.heelWarning
+                        ? `<button type="button" data-skip-ex="${ex.id}" class="skip-ex-btn px-2.5 py-1.5 rounded-xl text-xs font-bold border ${
+                            isSkipped
+                              ? 'bg-rose-500/20 border-rose-500/50 text-rose-300'
+                              : 'bg-slate-800 border-slate-700 text-slate-400'
+                          }">${isSkipped ? 'スキップ解除' : 'かかと痛のため休む'}</button>`
+                        : ''
+                    }
+                  </div>
+
+                  ${
+                    isSkipped
+                      ? `<div class="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 text-xs text-rose-200 font-semibold">今日は左かかと保護のためスキップします。無理しない判断がベスト！</div>`
+                      : `<div class="space-y-2">${setsRows}</div>`
+                  }
+                </div>
+              `;
+            })
+            .join('');
+
+          container.innerHTML = `
+            ${cardsHtml}
+            <div class="pt-1 pb-6">
+              <button id="goToPostStretchBtn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
+                筋トレ完了 → 後ストレッチ（3分）へ
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+
+          container.querySelectorAll('.set-input').forEach((inp) => {
+            inp.addEventListener('input', () => {
+              const exId = inp.getAttribute('data-ex');
+              const sIdx = Number(inp.getAttribute('data-set'));
+              const field = inp.getAttribute('data-field');
+              if (state.session[exId] && state.session[exId][sIdx]) {
+                state.session[exId][sIdx][field] = inp.value;
+              }
+            });
+          });
+
+          container.querySelectorAll('.feel-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const exId = btn.getAttribute('data-feel-ex');
+              const sIdx = Number(btn.getAttribute('data-feel-set'));
+              const val = btn.getAttribute('data-feel-val');
+              state.session[exId][sIdx].feel = val;
+              if (val === 'pain') {
+                showToast('違和感あり：無理せず負荷を下げるか中止しよう');
+              }
+              renderStage();
+            });
+          });
+
+          container.querySelectorAll('.set-done-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const exId = btn.getAttribute('data-done-ex');
+              const sIdx = Number(btn.getAttribute('data-done-set'));
+              const setObj = state.session[exId][sIdx];
+              setObj.done = !setObj.done;
+              renderStage();
+              if (setObj.done) {
+                playGentleBeep(523, 0.18);
+                const exObj = plan.exercises.find((e) => e.id === exId);
+                const nextLabel =
+                  sIdx < exObj.sets - 1
+                    ? `次：${exObj.name} ${sIdx + 2}set`
+                    : '次の種目 / 後ストレッチへ';
+                startRestTimer(90, nextLabel);
+              }
+            });
+          });
+
+          container.querySelectorAll('.skip-ex-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const exId = btn.getAttribute('data-skip-ex');
+              state.skippedExercises[exId] = !state.skippedExercises[exId];
+              renderStage();
+            });
+          });
+
+          document.getElementById('goToPostStretchBtn').addEventListener('click', () => {
+            stopRestTimer();
+            state.phase = 'post';
+            state.stretchIdx = 0;
+            state.stretchSecLeft = POST_STRETCHES[0].duration;
+            renderAll();
+            startStretchTimer();
+          });
+
+          bindVideoEditButtons(container);
+          lucide.createIcons();
+          return;
+        }
+
+        if (state.phase === 'done') {
+          const latestLog = state.logs[0];
+          const fbBlocks =
+            latestLog && !latestLog.isOff
+              ? latestLog.exercises
+                  .map((exRec) => {
+                    const exDef = plan.exercises.find((e) => e.id === exRec.id) || {
+                      targetReps: exRec.targetReps,
+                      bodyweight: exRec.bodyweight
+                    };
+                    const fb = generateExerciseFeedback(exDef, exRec);
+                    return `
+                      <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-extrabold text-white">${exRec.name}</span>
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">${fb.badge}</span>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">${fb.text}</p>
+                      </div>
+                    `;
+                  })
+                  .join('')
+              : `<p class="text-xs text-slate-300">オフ日のストレッチお疲れさま！しっかり休んで明日に備えよう。</p>`;
+
+          container.innerHTML = `
+            <div class="bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-5 space-y-4">
+              <div class="text-center space-y-1">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 mb-1">
+                  <i data-lucide="check-circle-2" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-lg font-extrabold text-white">今日のメニュー完了！</h2>
+                <p class="text-xs text-slate-400">お疲れさま！次回に向けた自動フィードバックです。</p>
+              </div>
+              <div class="space-y-2">${fbBlocks}</div>
+              <div class="space-y-2 pt-1">
+                <button id="copyTodayGemBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  今日の記録をコピー（Gemに貼る用）
+                </button>
+                <button id="backToOverviewBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs">
+                  メニュー画面に戻る
+                </button>
+              </div>
+            </div>
+          `;
+
+          document.getElementById('copyTodayGemBtn').addEventListener('click', () => {
+            if (latestLog) copyText(formatLogForGem(latestLog));
+          });
+          document.getElementById('backToOverviewBtn').addEventListener('click', () => {
+            state.phase = 'overview';
+            initSessionForDay(state.selectedDay);
+            renderAll();
+          });
+
+          lucide.createIcons();
+        }
+      }
+
+      function bindVideoEditButtons(root) {
+        root.querySelectorAll('.edit-video-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const exId = btn.getAttribute('data-edit-video');
+            state.editingVideoExId = exId;
+            const plan = WEEKLY_PLAN[state.selectedDay];
+            const ex = plan.exercises.find((e) => e.id === exId);
+            document.getElementById('videoModalTitle').textContent = `${ex ? ex.name : ''} の動画URL`;
+            document.getElementById('videoUrlInput').value = state.customVideos[exId] || '';
+            document.getElementById('videoModal').classList.remove('hidden');
+          });
+        });
+      }
+
+      function renderHistory() {
+        document.getElementById('historyCountBadge').textContent = `${state.logs.length}件`;
+        const listEl = document.getElementById('historyList');
+        if (state.logs.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6 text-center space-y-1">
+              <p class="text-sm font-bold text-slate-300">まだ記録がありません</p>
+              <p class="text-xs text-slate-500">「今日のトレ」を完了すると自動でここに溜まり、次回フィードバックに使われます。</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = state.logs
+          .map((log) => {
+            const exHtml = log.isOff
+              ? '<p class="text-xs text-slate-400">完全オフ（ストレッチのみ）</p>'
+              : log.exercises
+                  .map((ex) => {
+                    if (ex.skipped) {
+                      return `<div class="text-xs text-rose-300">・${ex.name}：スキップ</div>`;
+                    }
+                    const setsStr = ex.sets
+                      .map((s) => (ex.bodyweight ? `${s.reps}回` : `${s.weight}kg×${s.reps}`))
+                      .join(' / ');
+                    return `<div class="text-xs text-slate-200">・<span class="font-bold">${ex.name}</span>：${setsStr}</div>`;
+                  })
+                  .join('');
+
+            const isConfirming = state.pendingDeleteLogId === log.id;
+            return `
+              <article class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span class="text-xs font-extrabold text-emerald-400">${log.date}（${log.dayName}）</span>
+                    <span class="text-xs font-bold text-white ml-1.5">${log.title}</span>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-copy-log="${log.id}" class="copy-log-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-emerald-300">コピー</button>
+                    ${
+                      isConfirming
+                        ? `<button type="button" data-confirm-del="${log.id}" class="confirm-del-btn px-2 py-1 rounded-lg bg-rose-500 text-white text-[11px] font-extrabold">本当に削除</button>
+                           <button type="button" class="cancel-del-btn px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-bold">取消</button>`
+                        : `<button type="button" data-del-log="${log.id}" class="del-log-btn p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300" title="削除">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                           </button>`
+                    }
+                  </div>
+                </div>
+                <div class="space-y-1">${exHtml}</div>
+                <div class="text-[11px] text-slate-500">
+                  ${log.isShiftDay ? 'バイト日（ウォーキングなし）' : `休み日（ウォーキング：${log.walkingDone ? '済' : '未'}）`}
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        listEl.querySelectorAll('.copy-log-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-copy-log');
+            const found = state.logs.find((l) => l.id === id);
+            if (found) copyText(formatLogForGem(found));
+          });
+        });
+
+        listEl.querySelectorAll('.del-log-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.pendingDeleteLogId = btn.getAttribute('data-del-log');
+            renderHistory();
+            lucide.createIcons();
+          });
+        });
+
+        listEl.querySelectorAll('.confirm-del-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-confirm-del');
+            state.logs = state.logs.filter((l) => l.id !== id);
+            state.pendingDeleteLogId = null;
+            safeWriteStorage(STORAGE_KEYS.LOGS, state.logs);
+            renderHistory();
+            lucide.createIcons();
+            showToast('記録を削除しました');
+          });
+        });
+
+        listEl.querySelectorAll('.cancel-del-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.pendingDeleteLogId = null;
+            renderHistory();
+            lucide.createIcons();
+          });
+        });
+      }
+
+      function renderAll() {
+        renderHeaderControls();
+        renderDayAndShift();
+        renderStepper();
+        renderStage();
+        renderHistory();
+        lucide.createIcons();
+      }
+
+      // Global Event Listeners
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        safeWriteStorage(STORAGE_KEYS.SETTINGS, {
+          isShiftDay: state.isShiftDay,
+          soundEnabled: state.soundEnabled
+        });
+        if (state.soundEnabled) playGentleBeep(660, 0.15);
+        renderHeaderControls();
+        lucide.createIcons();
+        showToast(state.soundEnabled ? 'タイマー音ON' : 'ミュート（音楽を邪魔しません）');
+      });
+
+      document.getElementById('shiftToggleBtn').addEventListener('click', () => {
+        state.isShiftDay = !state.isShiftDay;
+        safeWriteStorage(STORAGE_KEYS.SETTINGS, {
+          isShiftDay: state.isShiftDay,
+          soundEnabled: state.soundEnabled
+        });
+        renderDayAndShift();
+        lucide.createIcons();
+      });
+
+      document.getElementById('tabWorkout').addEventListener('click', () => {
+        state.activeTab = 'workout';
+        renderHeaderControls();
+        lucide.createIcons();
+      });
+
+      document.getElementById('tabHistory').addEventListener('click', () => {
+        state.activeTab = 'history';
+        renderHeaderControls();
+        renderHistory();
+        lucide.createIcons();
+      });
+
+      document.getElementById('restPreset60Btn').addEventListener('click', () => {
+        startRestTimer(60, state.restNextLabel);
+      });
+
+      document.getElementById('restAdd15Btn').addEventListener('click', () => {
+        state.restSecLeft += 15;
+        state.restTotalSec = Math.max(state.restTotalSec, state.restSecLeft);
+        updateRestTimerUI();
+      });
+
+      document.getElementById('restSkipBtn').addEventListener('click', () => {
+        stopRestTimer();
+      });
+
+      document.getElementById('closeVideoModalBtn').addEventListener('click', () => {
+        document.getElementById('videoModal').classList.add('hidden');
+      });
+
+      document.getElementById('clearVideoUrlBtn').addEventListener('click', () => {
+        document.getElementById('videoUrlInput').value = '';
+      });
+
+      document.getElementById('saveVideoUrlBtn').addEventListener('click', () => {
+        if (!state.editingVideoExId) return;
+        const val = document.getElementById('videoUrlInput').value.trim();
+        if (val) state.customVideos[state.editingVideoExId] = val;
+        else delete state.customVideos[state.editingVideoExId];
+        safeWriteStorage(STORAGE_KEYS.VIDEOS, state.customVideos);
+        document.getElementById('videoModal').classList.add('hidden');
+        renderStage();
+        showToast('動画URLを保存しました');
+      });
+
+      document.getElementById('copyAllLogsBtn').addEventListener('click', () => {
+        if (state.logs.length === 0) {
+          showToast('コピーする履歴がまだありません');
+          return;
+        }
+        const allText = state.logs.map((l) => formatLogForGem(l)).join('\n\n---\n\n');
+        copyText(allText);
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const payload = JSON.stringify({ logs: state.logs, customVideos: state.customVideos }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `workout_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('バックアップを保存しました');
+      });
+
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importJsonInput').click();
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (Array.isArray(parsed.logs)) {
+              state.logs = parsed.logs;
+              safeWriteStorage(STORAGE_KEYS.LOGS, state.logs);
+            }
+            if (parsed.customVideos && typeof parsed.customVideos === 'object') {
+              state.customVideos = parsed.customVideos;
+              safeWriteStorage(STORAGE_KEYS.VIDEOS, state.customVideos);
+            }
+            initSessionForDay(state.selectedDay);
+            renderAll();
+            showToast('バックアップを読み込みました！');
+          } catch (err) {
+            showToast('JSONの形式が正しくありません');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Init
+      initSessionForDay(state.selectedDay);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
